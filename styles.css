@@ -1,0 +1,100 @@
+:root {
+  --bg: #0b0f14;
+  --panel: #111827;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --primary: #7a1f32; /* seu vermelho escuro favorito */
+  --primary-ink: #fff;
+  --accent: #374151;
+  --radius: 16px;
+  --shadow: 0 8px 24px rgba(0,0,0,0.35);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: radial-gradient(1200px 800px at 20% 0%, #121826, #0b0f14);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+  line-height: 1.4;
+}
+
+.container {
+  max-width: 880px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+header { margin-bottom: 18px; }
+h1 {
+  margin: 0 0 6px;
+  font-size: 2rem;
+}
+.subtitle { color: var(--muted); margin: 0 0 16px; }
+
+section#setup, section#round {
+  background: var(--panel);
+  border: 1px solid #1f2937;
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+label { display: block; margin-bottom: 6px; color: var(--muted); }
+select, input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #1f2937;
+  background: #0f1623;
+  color: var(--text);
+  outline: none;
+}
+select { max-width: 280px; }
+
+.primary, .secondary {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: transform .02s ease, opacity .2s ease;
+}
+.primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.secondary {
+  background: #1f2937;
+  color: var(--text);
+  border: 1px solid #2b3647;
+}
+.primary:hover, .secondary:hover { opacity: 0.9; }
+.primary:active, .secondary:active { transform: translateY(1px); }
+
+.card {
+  background: #0f1623;
+  border: 1px solid #1f2937;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.prompt { font-size: 1.1rem; }
+
+.guess-box {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.feedback {
+  margin-top: 10px;
+  background: #0f1623;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  padding: 10px;
+  min-height: 48px;
+}
+.actions { margin-top: 10px; text-align: right; }
+
+footer { text-align: center; color: var(--muted); margin-top: 16px; }

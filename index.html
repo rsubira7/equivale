@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Equivale</title>
+  <meta name="description" content="Jogo de equivalências por categoria" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Equivale</h1>
+      <p class="subtitle">Escolha a música mais equivalente ao alvo</p>
+    </header>
+
+    <section id="setup">
+      <label for="category">Categoria</label>
+      <select id="category">
+        <option value="music" selected>Música</option>
+        <option value="movie" disabled>Filme (em breve)</option>
+        <option value="words" disabled>Palavras (em breve)</option>
+      </select>
+      <button id="start" class="primary">Começar</button>
+    </section>
+
+    <section id="round" hidden>
+      <div class="card">
+        <h2>Alvo</h2>
+        <p id="prompt" class="prompt"></p>
+      </div>
+
+      <div class="guess-box">
+        <input id="guess" list="song-options" placeholder="Digite o título da música..." autocomplete="off" />
+        <datalist id="song-options"></datalist>
+        <button id="submit" class="primary">Enviar palpite</button>
+      </div>
+
+      <div id="feedback" class="feedback" aria-live="polite"></div>
+
+      <div class="actions">
+        <button id="new-round" class="secondary" hidden>Nova rodada</button>
+      </div>
+    </section>
+
+    <footer>
+      <small>v0.1 • Feito para aprender: HTML, CSS, JS e depois Python</small>
+    </footer>
+  </main>
+</body>
+</html>
