@@ -1,8 +1,7 @@
-// util
 const $ = (sel) => document.querySelector(sel);
 const byId = (id) => document.getElementById(id);
 
-// Elementos
+// UI
 const startBtn = byId('start');
 const categorySelect = byId('category');
 const setupSection = byId('setup');
@@ -14,8 +13,7 @@ const submitBtn = byId('submit');
 const feedbackEl = byId('feedback');
 const newRoundBtn = byId('new-round');
 
-// Dataset mínimo só pra tela inicial funcionar
-// (No Exercício 2 a gente expande e cria um score de verdade)
+// Dataset didático
 const songs = [
   { title: "Sextou com S de Saudade", artist: "Luan Santana", genre: "sertanejo", year: 2019, popularity: 85 },
   { title: "Lençol Dobrado", artist: "João Gustavo & Murilo", genre: "sertanejo", year: 2019, popularity: 82 },
@@ -27,6 +25,10 @@ const songs = [
 
 let currentTarget = null;
 
+function normalize(str) {
+  return str.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+}
+
 function fillDatalist() {
   optionsList.innerHTML = songs
     .map(s => `<option value="${s.title}"></option>`)
@@ -34,10 +36,9 @@ function fillDatalist() {
 }
 
 function pickTarget() {
-  // Por ora, escolhemos sempre a primeira pra ficar previsível
-  // (no próximo passo sorteamos e mostramos vários alvos)
+  // por ora, previsível: a primeira
   currentTarget = songs[0];
-  promptEl.textContent = `Música: “${currentTarget.title}” — pense em algo equivalente considerando gênero, ano, popularidade etc.`;
+  promptEl.textContent = `Música: “${currentTarget.title}” — busque algo equivalente (gênero, ano, popularidade, artista...).`;
 }
 
 function startRound() {
@@ -49,8 +50,43 @@ function startRound() {
   roundSection.hidden = false;
   fillDatalist();
   pickTarget();
+  feedbackEl.textContent = 'Escolha um título da lista para garantir comparação.';
   guessInput.focus();
-  feedbackEl.textContent = 'Dica: use o campo com sugestões de títulos.';
+}
+
+function findSongByTitle(input) {
+  const n = normalize(input);
+  return songs.find(s => normalize(s.title) === n) || null;
+}
+
+// Score 0–100: genero(40) + ano(30) + pop(20) + artista(10)
+function scoreMusic(target, guess) {
+  let score = 0;
+
+  // Gênero (exato)
+  if (normalize(target.genre) === normalize(guess.genre)) {
+    score += 40;
+  } else {
+    // tolerância: se contém parte do gênero (ex.: "sertanejo/pop")
+    const t = normalize(target.genre), g = normalize(guess.genre);
+    if (t.includes(g) || g.includes(t)) score += 25;
+  }
+
+  // Ano (quanto mais perto, melhor).
+  // 30 pontos se igual; -3 por ano de distância, mínimo 0.
+  const yearDiff = Math.abs(target.year - guess.year);
+  const yearScore = Math.max(0, 30 - yearDiff * 3);
+  score += yearScore;
+
+  // Popularidade (0–100). 20 pontos se igual; -0.5 por ponto de distância.
+  const popDiff = Math.abs(target.popularity - guess.popularity);
+  const popScore = Math.max(0, 20 - popDiff * 0.5);
+  score += popScore;
+
+  // Mesmo artista
+  if (normalize(target.artist) === normalize(guess.artist)) score += 10;
+
+  return Math.round(score);
 }
 
 function onSubmitGuess() {
@@ -59,13 +95,25 @@ function onSubmitGuess() {
     feedbackEl.textContent = 'Digite um título antes de enviar.';
     return;
   }
-  // Placeholder: no Exercício 2 trocamos por score real
-  feedbackEl.innerHTML = `Recebi seu palpite: <strong>${raw}</strong>. Vamos calcular o score no próximo passo.`;
+  const guessed = findSongByTitle(raw);
+  if (!guessed) {
+    const options = songs.map(s => s.title).join(' • ');
+    feedbackEl.innerHTML = `Não encontrei “${raw}” no dataset didático. Tente um destes: ${options}.`;
+    return;
+  }
+
+  const pts = scoreMusic(currentTarget, guessed);
+
+  feedbackEl.innerHTML = `
+    <div><strong>Seu palpite:</strong> ${guessed.title} — ${guessed.artist} (${guessed.year}, ${guessed.genre}, pop ${guessed.popularity})</div>
+    <div><strong>Score de equivalência:</strong> <span style="font-size:1.25rem">${pts}</span> / 100</div>
+    <div class="hint">Critérios: gênero (40), ano (30), popularidade (20), artista (10)</div>
+  `;
   newRoundBtn.hidden = false;
 }
 
 function newRound() {
-  // Em breve: aleatório. Hoje mantemos previsível pra facilitar testes.
+  // Em breve: aleatório. Manter previsível ajuda os testes no começo.
   guessInput.value = '';
   feedbackEl.textContent = 'Nova rodada pronta. Envie seu palpite.';
   pickTarget();
@@ -75,8 +123,4 @@ function newRound() {
 startBtn.addEventListener('click', startRound);
 submitBtn.addEventListener('click', onSubmitGuess);
 newRoundBtn.addEventListener('click', newRound);
-
-// Acessibilidade: Enter para enviar
-guessInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') onSubmitGuess();
-});
+guessInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') onSubmitGuess(); });
