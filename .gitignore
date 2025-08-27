@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Frontend (se aparecer no futuro)
+node_modules/
+dist/
+build/
+
+# SO/Editor
+.DS_Store
+.vscode/
+*.log
