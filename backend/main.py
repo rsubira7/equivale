@@ -71,6 +71,9 @@ def score_music(target: Dict, guess: Dict) -> Dict:
     if norm(target["artist"]) == norm(guess["artist"]):
         breakdown["artist"] = 10
 
+    # >>> ajuste crítico: garantir ints nos componentes
+    breakdown = {k: int(round(v)) for k, v in breakdown.items()}
+
     total = int(round(sum(breakdown.values())))
     return {"score": total, "breakdown": breakdown}
 
