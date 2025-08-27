@@ -1,6 +1,8 @@
 const $ = (sel) => document.querySelector(sel);
 const byId = (id) => document.getElementById(id);
 
+const API_URL = 'http://127.0.0.1:8000';
+
 // UI
 const startBtn = byId('start');
 const categorySelect = byId('category');
@@ -13,111 +15,80 @@ const submitBtn = byId('submit');
 const feedbackEl = byId('feedback');
 const newRoundBtn = byId('new-round');
 
-// Dataset didático
-const songs = [
-  { title: "Sextou com S de Saudade", artist: "Luan Santana", genre: "sertanejo", year: 2019, popularity: 85 },
-  { title: "Lençol Dobrado", artist: "João Gustavo & Murilo", genre: "sertanejo", year: 2019, popularity: 82 },
-  { title: "Evidências", artist: "Chitãozinho & Xororó", genre: "sertanejo", year: 1990, popularity: 90 },
-  { title: "Cheirosa", artist: "Jorge & Mateus", genre: "sertanejo", year: 2020, popularity: 80 },
-  { title: "Ai Se Eu Te Pego", artist: "Michel Teló", genre: "sertanejo/pop", year: 2011, popularity: 95 },
-  { title: "Tá Rocheda", artist: "Os Barões da Pisadinha", genre: "piseiro", year: 2020, popularity: 88 },
-];
+let currentTargetId = null;
 
-let currentTarget = null;
-
-function normalize(str) {
-  return str.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+async function fetchJSON(url, opts) {
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!res.ok) {
+    const detail = data && (data.detail?.message || data.detail || data.message);
+    throw new Error(detail || `${res.status} ${res.statusText}`);
+  }
+  return data;
 }
 
-function fillDatalist() {
-  optionsList.innerHTML = songs
-    .map(s => `<option value="${s.title}"></option>`)
-    .join('');
+async function loadOptions() {
+  const titles = await fetchJSON(`${API_URL}/options?category=music`);
+  optionsList.innerHTML = titles.map(t => `<option value="${t}"></option>`).join('');
 }
 
-function pickTarget() {
-  // por ora, previsível: a primeira
-  currentTarget = songs[0];
-  promptEl.textContent = `Música: “${currentTarget.title}” — busque algo equivalente (gênero, ano, popularidade, artista...).`;
-}
-
-function startRound() {
+async function startRound() {
   if (categorySelect.value !== 'music') {
-    alert('Por enquanto só “Música” está habilitado 🙂');
-    return;
+    alert('Por enquanto só “Música” está habilitado 🙂'); return;
   }
   setupSection.hidden = true;
   roundSection.hidden = false;
-  fillDatalist();
-  pickTarget();
-  feedbackEl.textContent = 'Escolha um título da lista para garantir comparação.';
+  feedbackEl.textContent = 'Carregando rodada...';
+
+  await loadOptions();
+
+  const data = await fetchJSON(`${API_URL}/round`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ category: 'music' })
+  });
+
+  currentTargetId = data.target.id;
+  promptEl.textContent = `Música: “${data.target.title}” — busque algo equivalente (gênero, ano, popularidade, artista...).`;
+  feedbackEl.textContent = 'Dica: use o campo com sugestões de títulos.';
   guessInput.focus();
 }
 
-function findSongByTitle(input) {
-  const n = normalize(input);
-  return songs.find(s => normalize(s.title) === n) || null;
-}
-
-// Score 0–100: genero(40) + ano(30) + pop(20) + artista(10)
-function scoreMusic(target, guess) {
-  let score = 0;
-
-  // Gênero (exato)
-  if (normalize(target.genre) === normalize(guess.genre)) {
-    score += 40;
-  } else {
-    // tolerância: se contém parte do gênero (ex.: "sertanejo/pop")
-    const t = normalize(target.genre), g = normalize(guess.genre);
-    if (t.includes(g) || g.includes(t)) score += 25;
-  }
-
-  // Ano (quanto mais perto, melhor).
-  // 30 pontos se igual; -3 por ano de distância, mínimo 0.
-  const yearDiff = Math.abs(target.year - guess.year);
-  const yearScore = Math.max(0, 30 - yearDiff * 3);
-  score += yearScore;
-
-  // Popularidade (0–100). 20 pontos se igual; -0.5 por ponto de distância.
-  const popDiff = Math.abs(target.popularity - guess.popularity);
-  const popScore = Math.max(0, 20 - popDiff * 0.5);
-  score += popScore;
-
-  // Mesmo artista
-  if (normalize(target.artist) === normalize(guess.artist)) score += 10;
-
-  return Math.round(score);
-}
-
-function onSubmitGuess() {
+async function onSubmitGuess() {
   const raw = guessInput.value.trim();
-  if (!raw) {
-    feedbackEl.textContent = 'Digite um título antes de enviar.';
-    return;
-  }
-  const guessed = findSongByTitle(raw);
-  if (!guessed) {
-    const options = songs.map(s => s.title).join(' • ');
-    feedbackEl.innerHTML = `Não encontrei “${raw}” no dataset didático. Tente um destes: ${options}.`;
-    return;
-  }
+  if (!raw) { feedbackEl.textContent = 'Digite um título antes de enviar.'; return; }
+  submitBtn.disabled = true; feedbackEl.textContent = 'Calculando score...';
 
-  const pts = scoreMusic(currentTarget, guessed);
-
-  feedbackEl.innerHTML = `
-    <div><strong>Seu palpite:</strong> ${guessed.title} — ${guessed.artist} (${guessed.year}, ${guessed.genre}, pop ${guessed.popularity})</div>
-    <div><strong>Score de equivalência:</strong> <span style="font-size:1.25rem">${pts}</span> / 100</div>
-    <div class="hint">Critérios: gênero (40), ano (30), popularidade (20), artista (10)</div>
-  `;
-  newRoundBtn.hidden = false;
+  try {
+    const resp = await fetchJSON(`${API_URL}/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: 'music',
+        target_id: currentTargetId,
+        guess_title: raw
+      })
+    });
+    const b = resp.breakdown;
+    feedbackEl.innerHTML = `
+      <div><strong>Seu palpite:</strong> ${resp.guess.title} — ${resp.guess.artist} (${resp.guess.year}, ${resp.guess.genre}, pop ${resp.guess.popularity})</div>
+      <div><strong>Score:</strong> <span style="font-size:1.25rem">${resp.score}</span> / 100</div>
+      <div class="hint">Contribuição: gênero ${b.genre}, ano ${b.year}, popularidade ${b.popularity}, artista ${b.artist}</div>
+    `;
+    newRoundBtn.hidden = false;
+  } catch (err) {
+    feedbackEl.textContent = err.message;
+  } finally {
+    submitBtn.disabled = false;
+  }
 }
 
 function newRound() {
-  // Em breve: aleatório. Manter previsível ajuda os testes no começo.
   guessInput.value = '';
   feedbackEl.textContent = 'Nova rodada pronta. Envie seu palpite.';
-  pickTarget();
-  guessInput.focus();
+  startRound(); // pede novo alvo ao back (por ora, ainda determinístico)
 }
 
 startBtn.addEventListener('click', startRound);
