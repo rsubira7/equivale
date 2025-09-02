@@ -2,8 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Literal, List, Dict
-import unicodedata
-import math
+from scoring.music import norm, score_music  # <-- novo
 
 app = FastAPI(title="Equivale API", version="0.1.0")
 
@@ -32,9 +31,6 @@ SONGS = [
     {"id": 6, "title": "Tá Rocheda",               "artist": "Os Barões da Pisadinha", "genre": "piseiro",        "year": 2020, "popularity": 88},
 ]
 
-def norm(s: str) -> str:
-    return unicodedata.normalize("NFD", s or "").encode("ascii", "ignore").decode("ascii").strip().lower()
-
 def find_song_by_title(title: str):
     n = norm(title)
     for s in SONGS:
@@ -44,38 +40,6 @@ def find_song_by_title(title: str):
 
 def find_song_by_id(song_id: int):
     return next((s for s in SONGS if s["id"] == song_id), None)
-
-def score_music(target: Dict, guess: Dict) -> Dict:
-    """Retorna {'score': int, 'breakdown': {...}} com pesos:
-       genero(40) + ano(30) + popularidade(20) + artista(10)
-    """
-    breakdown = {"genre": 0, "year": 0, "popularity": 0, "artist": 0}
-
-    # gênero
-    if norm(target["genre"]) == norm(guess["genre"]):
-        breakdown["genre"] = 40
-    else:
-        tg, gg = norm(target["genre"]), norm(guess["genre"])
-        if tg in gg or gg in tg:
-            breakdown["genre"] = 25
-
-    # ano (−3 por ano de distância; mínimo 0)
-    year_diff = abs(target["year"] - guess["year"])
-    breakdown["year"] = max(0, 30 - year_diff * 3)
-
-    # popularidade (−0.5 por ponto de distância; mínimo 0)
-    pop_diff = abs(target["popularity"] - guess["popularity"])
-    breakdown["popularity"] = max(0, 20 - pop_diff * 0.5)
-
-    # mesmo artista
-    if norm(target["artist"]) == norm(guess["artist"]):
-        breakdown["artist"] = 10
-
-    # >>> ajuste crítico: garantir ints nos componentes
-    breakdown = {k: int(round(v)) for k, v in breakdown.items()}
-
-    total = int(round(sum(breakdown.values())))
-    return {"score": total, "breakdown": breakdown}
 
 # ---------- Schemas ----------
 class RoundRequest(BaseModel):
