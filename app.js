@@ -10,7 +10,7 @@ const setupSection = byId('setup');
 const roundSection = byId('round');
 const promptEl = byId('prompt');
 const guessInput = byId('guess');
-const optionsList = byId('song-options');
+const optionsList = byId('item-options');
 const submitBtn = byId('submit');
 const feedbackEl = byId('feedback');
 const newRoundBtn = byId('new-round');
@@ -29,53 +29,54 @@ async function fetchJSON(url, opts) {
   return data;
 }
 
-async function loadOptions() {
-  const titles = await fetchJSON(`${API_URL}/options?category=music`);
+function currentCategory() {
+  return document.getElementById('category').value; // 'music' | 'movie'
+}
+
+function labelFor(cat) {
+  return cat === 'movie' ? 'Filme' : 'Música';
+}
+
+async function loadOptions(cat) {
+  const titles = await fetchJSON(`${API_URL}/options?category=${cat}`);
   optionsList.innerHTML = titles.map(t => `<option value="${t}"></option>`).join('');
 }
 
 async function startRound() {
-  if (categorySelect.value !== 'music') {
-    alert('Por enquanto só “Música” está habilitado 🙂'); return;
-  }
-  setupSection.hidden = true;
-  roundSection.hidden = false;
+  const cat = currentCategory();
+  if (!['music','movie'].includes(cat)) { alert('Categoria ainda não disponível.'); return; }
+  setupSection.hidden = true; roundSection.hidden = false;
   feedbackEl.textContent = 'Carregando rodada...';
 
-  await loadOptions();
-
+  await loadOptions(cat);
   const data = await fetchJSON(`${API_URL}/round`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ category: 'music' })
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ category: cat })
   });
 
   currentTargetId = data.target.id;
-  promptEl.textContent = `Música: “${data.target.title}” — busque algo equivalente (gênero, ano, popularidade, artista...).`;
+  promptEl.textContent = `${labelFor(cat)}: “${data.target.title}” — busque algo equivalente (gênero, ano, popularidade, ${cat==='movie'?'diretor':'artista'}...).`;
   feedbackEl.textContent = 'Dica: use o campo com sugestões de títulos.';
+  guessInput.placeholder = `Digite o título de ${labelFor(cat).toLowerCase()}...`;
   guessInput.focus();
 }
 
 async function onSubmitGuess() {
   const raw = guessInput.value.trim();
   if (!raw) { feedbackEl.textContent = 'Digite um título antes de enviar.'; return; }
+  const cat = currentCategory();
   submitBtn.disabled = true; feedbackEl.textContent = 'Calculando score...';
 
   try {
     const resp = await fetchJSON(`${API_URL}/score`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        category: 'music',
-        target_id: currentTargetId,
-        guess_title: raw
-      })
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category: cat, target_id: currentTargetId, guess_title: raw })
     });
     const b = resp.breakdown;
     feedbackEl.innerHTML = `
       <div><strong>Seu palpite:</strong> ${resp.guess.title} — ${resp.guess.artist} (${resp.guess.year}, ${resp.guess.genre}, pop ${resp.guess.popularity})</div>
       <div><strong>Score:</strong> <span style="font-size:1.25rem">${resp.score}</span> / 100</div>
-      <div class="hint">Contribuição: gênero ${b.genre}, ano ${b.year}, popularidade ${b.popularity}, artista ${b.artist}</div>
+      <div class="hint">Contribuição: gênero ${b.genre}, ano ${b.year}, popularidade ${b.popularity}, ${cat==='movie'?'diretor':'artista'} ${b.director ?? b.artist}</div>
     `;
     newRoundBtn.hidden = false;
   } catch (err) {

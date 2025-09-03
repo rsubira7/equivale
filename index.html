@@ -19,7 +19,7 @@
       <label for="category">Categoria</label>
       <select id="category">
         <option value="music" selected>Música</option>
-        <option value="movie" disabled>Filme (em breve)</option>
+        <option value="movie">Filme</option>
         <option value="words" disabled>Palavras (em breve)</option>
       </select>
       <button id="start" class="primary">Começar</button>
@@ -32,8 +32,8 @@
       </div>
 
       <div class="guess-box">
-        <input id="guess" list="song-options" placeholder="Digite o título da música..." autocomplete="off" />
-        <datalist id="song-options"></datalist>
+        <input id="guess" list="item-options" placeholder="Digite o título..." autocomplete="off" />
+        <datalist id="item-options"></datalist>
         <button id="submit" class="primary">Enviar palpite</button>
       </div>
 
