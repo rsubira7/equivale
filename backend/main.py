@@ -98,9 +98,9 @@ def options(category: Literal["music", "movie"]):
     elif category == "movie":
         return [m["title"] for m in MOVIES]
 
-##    if category != "music":
-##        raise HTTPException(400, "Category not implemented yet.")
-##    return [s["title"] for s in SONGS]
+    # if category != "music":
+    #     raise HTTPException(400, "Category not implemented yet.")
+    # return [s["title"] for s in SONGS]
 
 @app.post("/round", response_model=RoundResponse)
 def round_(body: RoundRequest):
@@ -112,9 +112,9 @@ def round_(body: RoundRequest):
         raise HTTPException(400, "Category not implemented.")
     return {"category": body.category, "target": {"id": t["id"], "title": t["title"]}}
 
-##    # Deteminístico por enquanto: sempre o id 1
-##   target = find_song_by_id(1)
-##    return {"category": body.category, "target": {"id": target["id"], "title": target["title"]}}
+#     # Deteminístico por enquanto: sempre o id 1
+#    target = find_song_by_id(1)
+#     return {"category": body.category, "target": {"id": target["id"], "title": target["title"]}}
 
 @app.post("/score", response_model=ScoreResponse)
 def score(body: ScoreRequest):
