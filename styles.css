@@ -98,3 +98,15 @@ select { max-width: 280px; }
 .actions { margin-top: 10px; text-align: right; }
 
 footer { text-align: center; color: var(--muted); margin-top: 16px; }
+
+.round-status { display:flex; gap:8px; align-items:center; margin: 8px 0; }
+.badge {
+  background:#1f2937; border:1px solid #2b3647; color: var(--text);
+  padding:6px 10px; border-radius:999px; font-size:.85rem;
+}
+.scorebar { margin-top:8px; height:10px; background:#0f1623; border:1px solid #1f2937; border-radius:999px; overflow:hidden; }
+.scorebar-fill { height:100%; background: linear-gradient(90deg, #7a1f32, #b8324d); }
+.history { margin-top:14px; }
+.history ul { list-style:none; padding:0; margin:0; }
+.history li { font-size:.9rem; color: var(--muted); padding:6px 0; border-bottom:1px dashed #1f2937; }
+.history time { color:#9ca3af; font-variant-numeric: tabular-nums; }

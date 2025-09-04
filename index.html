@@ -31,6 +31,11 @@
         <p id="prompt" class="prompt"></p>
       </div>
 
+      <div class="round-status">
+        <span id="tries-badge" class="badge">Tentativas: 3/3</span>
+        <span id="best-badge" class="badge">Melhor: 0</span>
+      </div>
+
       <div class="guess-box">
         <input id="guess" list="item-options" placeholder="Digite o título..." autocomplete="off" />
         <datalist id="item-options"></datalist>
@@ -39,9 +44,19 @@
 
       <div id="feedback" class="feedback" aria-live="polite"></div>
 
+      <div class="scorebar" aria-hidden="true">
+        <div id="score-fill" class="scorebar-fill" style="width:0%"></div>
+      </div>
+
       <div class="actions">
+        <button id="reveal" class="secondary" hidden>Revelar alvo</button>
         <button id="new-round" class="secondary" hidden>Nova rodada</button>
       </div>
+    </section>
+
+    <section id="history" class="history">
+      <h3>Histórico (sessão)</h3>
+      <ul id="history-list"></ul>
     </section>
 
     <footer>
