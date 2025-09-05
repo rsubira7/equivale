@@ -1,20 +1,34 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Literal, List, Dict
+import os, random
+from typing import Literal, List, Dict, Optional
 from scoring.music import norm, score_music
 from scoring.movies import score_movie
 
 
 app = FastAPI(title="Equivale API", version="0.1.0")
 
-# CORS: permita o front local (http.server) e Vite (5173) se você usar depois
-origins = [
-    "http://localhost:5500",
-    "http://127.0.0.1:5500",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+# # CORS: permita o front local (http.server) e Vite (5173) se você usar depois
+# origins = [
+#     "http://localhost:5500",
+#     "http://127.0.0.1:5500",
+#     "http://localhost:5173",
+#     "http://127.0.0.1:5173",
+# ]
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=origins,
+#     allow_credentials=False,
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
+
+# CORS: origens de DEV + produção (via env FRONT_ORIGINS, string separada por vírgulas)
+default_dev = "http://localhost:5500,http://127.0.0.1:5500"
+front_origins = os.getenv("FRONT_ORIGINS", default_dev)
+origins = [o.strip() for o in front_origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -67,6 +81,7 @@ def find_movie_by_id(movie_id: int):
 # ---------- Schemas ----------
 class RoundRequest(BaseModel):
     category: Literal["music", "movie"]
+    seed: Optional[int] = None  # opcional; se não vier, sorteio aleatório
 
 class RoundTarget(BaseModel):
     id: int
@@ -102,15 +117,34 @@ def options(category: Literal["music", "movie"]):
     #     raise HTTPException(400, "Category not implemented yet.")
     # return [s["title"] for s in SONGS]
 
+from secrets import choice as secret_choice  # aleatório cripto-safe p/ fallback
+
 @app.post("/round", response_model=RoundResponse)
 def round_(body: RoundRequest):
     if body.category == "music":
-        t = find_song_by_id(1)
+        items = SONGS
     elif body.category == "movie":
-        t = find_movie_by_id(101)
+        items = MOVIES
     else:
         raise HTTPException(400, "Category not implemented.")
+
+    # Se seed vier, usamos um Random determinístico (bom para replays/tests).
+    if body.seed is not None:
+        rng = random.Random(body.seed)
+        t = rng.choice(items)
+    else:
+        t = secret_choice(items)
+
     return {"category": body.category, "target": {"id": t["id"], "title": t["title"]}}
+
+# def round_(body: RoundRequest):
+#     if body.category == "music":
+#         t = find_song_by_id(1)
+#     elif body.category == "movie":
+#         t = find_movie_by_id(101)
+#     else:
+#         raise HTTPException(400, "Category not implemented.")
+#     return {"category": body.category, "target": {"id": t["id"], "title": t["title"]}}
 
 #     # Deteminístico por enquanto: sempre o id 1
 #    target = find_song_by_id(1)
