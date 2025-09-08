@@ -1,7 +1,9 @@
 const $ = (sel) => document.querySelector(sel);
 const byId = (id) => document.getElementById(id);
 
-const API_URL = 'http://127.0.0.1:8000';
+const PROD_API = 'https://equivale.onrender.com'; // <-- troque pela sua URL da Render
+const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+const API_URL = isLocal ? 'http://127.0.0.1:8000' : PROD_API;
 const STORAGE_KEY = 'equivale.history.v1';
 const MAX_TRIES = 3;
 
